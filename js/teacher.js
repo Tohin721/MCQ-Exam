@@ -1,0 +1,40 @@
+let exams=[];
+async function teacher(){exams=await call('t_exams');
+  const students=tab=='Students'?await call('t_students'):[];
+  const views={
+  Exams:()=>exams.map(e=>`<div class="q"><b>${esc(e.title)}</b><br><button onclick="setExam(${e.id},${!e.is_open},${e.released})">${e.is_open?'Close exam':'Open exam'}</button>
+    <button onclick="setExam(${e.id},${e.is_open},${!e.released})">${e.released?'Hide scores':'Release scores'}</button> <button onclick="results(${e.id})">Results</button> <button onclick="delExam(${e.id})">Delete</button><div id="r${e.id}"></div></div>`).join('')||'<p>No exams yet. Create one in New exam.</p>',
+  'New exam':()=>`<input id="title" placeholder="Title"> Minutes <input id="min" type="number" value="25"> Lost per wrong <input id="neg" type="number" value="0" step="0.25">
+    <label><input type="checkbox" id="now"> Show score right after submitting</label>
+    <p>Question, 4 options, then <b>Ans: ক/খ/গ/ঘ</b>. Leave a blank line between questions. # starts a section heading. Write powers as 10^{-19}.</p>
+    <textarea id="bulk"></textarea><button onclick="preview()">Preview</button> <button onclick="save()">Save exam</button><div id="pv"></div>`,
+  Students:()=>`<h2>Add or reset a student</h2><input id="sn" placeholder="Name"> <input id="sp" placeholder="Password (6+)"> <button onclick="addStudent()">Save student</button><h2>Your students (${students.length})</h2>`+students.map(u=>`<div class="q"><b>${esc(u.name)}</b><br>Exams taken: ${u.taken}<br><button onclick="delStudent(${u.id})">Delete</button></div>`).join(''),
+  Stats:()=>`<select onchange="pick(this.value)"><option value="">Choose an exam</option>${exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><div id="st"></div>`};
+  show(head(Object.keys(views))+views[tab]())}
+async function pick(e){$('st').innerHTML=e?await statsHtml(+e):''}
+async function addStudent(){await call('t_add_student',{n:$('sn').value,p:$('sp').value});await teacher();alert('Student saved')}
+async function delStudent(id){if(!confirm('Delete this student and all their results? This cannot be undone.'))return;
+  await call('t_del_student',{i:id});await teacher();alert('Student deleted')}
+async function delExam(id){if(!confirm('Delete this exam and all its results? This cannot be undone.'))return;
+  await call('t_del_exam',{e:id});await teacher();alert('Exam deleted')}
+function parse(){const q=[],key=[];let section='';
+  for(const b of $('bulk').value.split(/\n\s*\n/)){
+    let l=b.split('\n').map(x=>x.trim()).filter(Boolean);
+    while(l[0]?.startsWith('#'))section+=(section?'\n':'')+l.shift().slice(1).trim();
+    if(!l.length)continue;
+    const m=l.pop().match(/^(?:Ans|উত্তর)\s*[:ঃ]\s*([কখগঘA-Da-d])/i);
+    if(!m||l.length<5){alert(`Check question ${q.length+1}: it needs a question, 4 options and an Ans line`);return}
+    const o=l.splice(-4);q.push({section,text:l.join('\n'),options:o});section='';
+    const c=m[1].toUpperCase();key.push(String(L.includes(c)?L.indexOf(c):'ABCD'.indexOf(c)))}
+  if(!q.length)return alert('Add at least one question');
+  return{questions:q,key}}
+const paper=(q,k)=>q.map((x,i)=>`<div class="q">${x.section?`<h3>${fmt(x.section)}</h3>`:''}<p>${i+1}. ${fmt(x.text)}</p>${x.options.map((o,j)=>
+  `<label><input type="radio" name="q${i}" value="${j}" ${k?.[i]==j?'checked':''}> ${L[j]}. ${fmt(o)}</label>`).join('')}</div>`).join('');
+function preview(){const p=parse();if(p)$('pv').innerHTML=paper(p.questions,p.key)}
+async function save(){const p=parse();if(!p)return;
+  await call('t_save_exam',{title:$('title').value||'Exam',minutes:+$('min').value||25,negative:+$('neg').value||0,show_now:$('now').checked,...p});tab='Exams';await teacher();alert('Exam saved')}
+async function setExam(e,o,r){await call('t_set',{e,o,r});teacher()}
+async function results(id){const e=exams.find(x=>x.id==id),rows=await call('t_results',{e:id}),n=e.key.length;
+  $('r'+id).innerHTML=rows.map(r=>`<details><summary>${esc(r.name)}: ${r.score==null?'not submitted':`${r.score}/${n} (${(r.score/n*100).toFixed(1)}%)`}</summary>${r.answers?e.key.map((k,i)=>
+  `${i+1}) ${L[r.answers[i]]||'blank'} ${r.answers[i]==k?'✓':'✗ correct: '+L[k]}`).join('<br>'):''}</details>`).join('')||'<p>No one has started yet.</p>'}
+
