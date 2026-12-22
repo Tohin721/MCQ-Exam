@@ -20,3 +20,10 @@ function home(){
   me.role=='teacher'?teacher():student()}
 async function login(){me=await call('login',{n:$('n').value.trim(),p:$('p').value});sessionStorage.setItem('me',JSON.stringify(me));home()}
 
+
+// Chapter reports: total marks obtained / total possible, missed exams left out
+const chapterName=r=>`${r.subject||'No subject'} → ${r.chapter||'No chapter'}`;
+function sum(r){const s=r.exams.filter(e=>e.score!=null),got=s.reduce((a,e)=>a+ +e.score,0),total=s.reduce((a,e)=>a+e.n,0);
+  return{got,total,pct:total?+(got/total*100).toFixed(1):null,taken:r.exams.filter(e=>e.done).length,of:r.exams.length}}
+const line=(title,r)=>{const s=sum(r);return `<div class="q"><b>${esc(title)}</b>: ${s.pct==null?'no score yet':`${s.pct}% (${s.got}/${s.total})`}<br><small>${s.taken} of ${s.of} exams taken</small>${bar(s.pct||0)}
+  <details><summary>Each exam</summary>${r.exams.map(e=>`${esc(e.title)}: ${e.score!=null?`${e.score}/${e.n}`:e.done?'not released':'not taken'}`).join('<br>')}</details></div>`};
