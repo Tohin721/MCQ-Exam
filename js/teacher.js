@@ -4,10 +4,12 @@ const opts=k=>[...new Set(exams.map(e=>e[k]).filter(Boolean))].map(v=>`<option v
 async function teacher(){exams=await call('t_exams');
   students=tab=='Students'?await call('t_students'):[];
   rows=tab=='Reports'?await call('report'):[];
+  const g=tab=='Settings'?await call('guard'):{};
   const views={
+  Settings:()=>`<h2>Exam protection</h2><label><input type="checkbox" id="gt" ${g.tabs?'checked':''}> Detect tab/app switching (auto-submit on the 3rd time)</label><label><input type="checkbox" id="gf" ${g.fullscreen?'checked':''}> Full screen exam</label><button onclick="saveGuard()">Save settings</button><p>Copy blocking is always on during exams.</p>`,
   Reports:()=>`<select onchange="byStudent(this.value)"><option value="">Choose a student</option>${[...new Set(rows.map(r=>r.student))].map(n=>`<option>${esc(n)}</option>`).join('')}</select><div id="rs"></div>
     <select onchange="byChapter(this.value)"><option value="">Or choose a chapter</option>${[...new Set(rows.map(chapterName))].map(n=>`<option>${esc(n)}</option>`).join('')}</select><div id="rc"></div>`,
-  Exams:()=>exams.map(e=>`<div class="q"><b>${esc(e.title)}</b><br><small>${esc(chapterName(e))}</small><br><button onclick="tagExam(${e.id})">Set chapter</button> <button onclick="setExam(${e.id},${!e.is_open},${e.released})">${e.is_open?'Close exam':'Open exam'}</button>
+  Exams:()=>exams.map(e=>`<div class="q"><b>${esc(e.title)}</b><br><small>${esc(chapterName(e))}</small><br><button onclick="tagExam(${e.id})">Set chapter</button> <button onclick="openForm(${e.id})">Edit</button> <button onclick="openForm(${e.id},1)">Copy</button> <button onclick="setExam(${e.id},${!e.is_open},${e.released})">${e.is_open?'Close exam':'Open exam'}</button>
     <button onclick="setExam(${e.id},${e.is_open},${!e.released})">${e.released?'Hide scores':'Release scores'}</button> <button onclick="results(${e.id})">Results</button> <button onclick="delExam(${e.id})">Delete</button><div id="r${e.id}"></div></div>`).join('')||'<p>No exams yet. Create one in New exam.</p>',
   'New exam':()=>`<input id="subject" list="subs" placeholder="Subject"> <input id="chapter" list="chs" placeholder="Chapter"><datalist id="subs">${opts('subject')}</datalist><datalist id="chs">${opts('chapter')}</datalist><input id="title" placeholder="Title"> Minutes <input id="min" type="number" value="25"> Lost per wrong <input id="neg" type="number" value="0" step="0.25">
     <label><input type="checkbox" id="now"> Show score right after submitting</label>
@@ -45,9 +47,14 @@ const paper=(q,k)=>q.map((x,i)=>`<div class="q">${x.section?`<h3>${fmt(x.section
   `<label><input type="radio" name="q${i}" value="${j}" ${k?.[i]==j?'checked':''}> ${L[j]}. ${fmt(o)}</label>`).join('')}</div>`).join('');
 function preview(){const p=parse();if(p)$('pv').innerHTML=paper(p.questions,p.key)}
 async function save(){const p=parse();if(!p)return;
-  await call('t_save_exam',{title:$('title').value||'Exam',subject:$('subject').value.trim(),chapter:$('chapter').value.trim(),minutes:+$('min').value||25,negative:+$('neg').value||0,show_now:$('now').checked,...p});tab='Exams';await teacher();alert('Exam saved')}
+  await call(editing?'t_update_exam':'t_save_exam',{...(editing?{e:editing}:{}),title:$('title').value||'Exam',subject:$('subject').value.trim(),chapter:$('chapter').value.trim(),minutes:+$('min').value||25,negative:+$('neg').value||0,show_now:$('now').checked,...p});tab='Exams';await teacher();alert('Exam saved')}
 async function setExam(e,o,r){await call('t_set',{e,o,r});teacher()}
 async function results(id){const e=exams.find(x=>x.id==id),rows=await call('t_results',{e:id}),n=e.key.length;
-  $('r'+id).innerHTML=rows.map(r=>`<details><summary>${esc(r.name)}: ${r.score==null?'not submitted':`${r.score}/${n} (${(r.score/n*100).toFixed(1)}%)`}</summary>${r.answers?e.key.map((k,i)=>
+  $('r'+id).innerHTML=rows.map(r=>`<details><summary>${esc(r.name)}: ${r.score==null?'not submitted':`${r.score}/${n} (${(r.score/n*100).toFixed(1)}%)`}</summary>${r.answers?`<button data-n="${esc(r.name)}" onclick="retake(${id},this.dataset.n)">Allow retake</button><br>`+e.key.map((k,i)=>
   `${i+1}) ${L[r.answers[i]]||'blank'} ${r.answers[i]==k?'✓':'✗ correct: '+L[k]}`).join('<br>'):''}</details>`).join('')||'<p>No one has started yet.</p>'}
 
+
+async function saveGuard(){await call('t_guard',{a:$('gt').checked,f:$('gf').checked});alert('Settings saved')}
+const showResults=results;
+results=async id=>{await showResults(id);const f=await call('t_flags',{e:id});
+  $('r'+id).insertAdjacentHTML('beforeend','<h3>Left the exam</h3>'+(f.map(x=>`${esc(x.name)}: switched away ${x.switches}, left full screen ${x.fs_exits}`).join('<br>')||'Nothing recorded'))};
