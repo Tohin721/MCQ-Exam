@@ -52,3 +52,13 @@ input[type=radio]:checked{border:7px solid var(--brand)}
 details{padding:6px 0}body.exam{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .in>*:not(nav){animation:rise .45s backwards}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.q,.stat,.card{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(10px)}
+.login{background:color-mix(in srgb,var(--card) 45%,transparent);border:1px solid var(--card);border-radius:32px;padding:34px;min-height:56vh;box-shadow:0 24px 70px color-mix(in srgb,var(--brand) 18%,transparent)}
+.login>svg{animation:float 5s ease-in-out infinite}@keyframes float{50%{transform:translateY(-10px)}}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.feats .q{text-align:center}.feats i,.feats b,.feats small{display:block}.feats i{font-size:30px;font-style:normal}
+.hero{position:relative;overflow:hidden;min-height:140px}
+.hero::after{content:"";position:absolute;inset:40% -10% -60% 30%;background:#ffffff30;border-radius:45% 55% 0 0;transform:rotate(-7deg)}
+.tip{display:flex;gap:16px;align-items:center}.tip i{font-size:44px;font-style:normal}
+.deco{display:none}
+@media(min-width:900px) and (min-height:720px){.deco{display:block;margin-top:auto;padding:8px;background:var(--pick);border-radius:20px}.deco svg{width:100%}}

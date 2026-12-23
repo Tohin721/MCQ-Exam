@@ -51,4 +51,18 @@ function dash(h){const next=exams.filter(e=>new Date(e.exam_date)>new Date()).so
   <div class="q"><h2>Upcoming exam</h2>${next?`<b>${esc(next.title)}</b><br>${new Date(next.exam_date).toLocaleString()}`:'Nothing scheduled.'}<select id="de">${exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><input id="dd" type="datetime-local"><button onclick="setDate()">Set date</button></div></div>
   <div class="q"><h2>Submissions, last 7 days</h2>${chart(h.days)}</div>`}
 async function setDate(){if(!$('dd').value||!$('de').value)return alert('Choose an exam and a date');await call('t_date',{e:+$('de').value,d:new Date($('dd').value).toISOString()});await teacher();alert('Date saved')}
+// Background art and student screens
+document.body.insertAdjacentHTML('afterbegin',`<svg id="bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="var(--brand2)"><path opacity=".22" d="M0 0H520C430 90 330 40 250 140S80 230 0 300Z"/><path opacity=".2" d="M1440 0V420C1300 390 1330 260 1190 220S1090 60 1010 0Z"/><path opacity=".22" d="M0 650C220 560 390 760 650 720S1080 560 1440 640V900H0Z"/><path opacity=".3" d="M0 780C260 700 480 880 800 820S1200 720 1440 780V900H0Z"/><rect opacity=".25" x="110" y="420" width="70" height="70" rx="12"/><circle opacity=".25" cx="1340" cy="560" r="55"/></g><g stroke="var(--brand)" opacity=".1" fill="none"><path d="M0 700H1440M0 750H1440M0 815H1440M720 620L-200 900M720 620L180 900M720 620L540 900M720 620L900 900M720 620L1260 900M720 620L1640 900"/></g></svg>`);
+const dashView=dash;
+dash=h=>dashView(h)+`<div class="cols"><div class="q tip"><i>📅</i><div><h2>Plan ahead</h2>Set exam dates so your next exam shows on this page.</div></div><div class="q tip"><i>💡</i><div><h2>Quick tip</h2>Check the exam settings and preview questions before opening an exam.</div></div></div>`;
+const studentBase=student;
+student=async()=>{await studentBase();const nav=$('app').querySelector('nav');if(!nav)return;
+  const list=await call('s_exams'),done=list.filter(e=>e.done),seen=done.filter(e=>e.score!=null),p=seen.map(e=>Math.round(e.score/e.total*100));
+  const stat=(i,v,l)=>`<div class="stat">${icon(i)}<div><b>${v}</b>${l}</div></div>`;
+  nav.insertAdjacentHTML('afterend',`<div class="hero">Welcome back,<b>${esc(me.name)} 👋</b>One exam at a time. You are doing well to show up.</div><div class="stats">${stat('Exams',list.filter(e=>!e.done&&e.open).length,'Ready to take')}${stat('Profile',done.length,'Taken')}${stat('Reports',p.length?Math.round(p.reduce((a,b)=>a+b,0)/p.length)+'%':'–','Average')}${stat('Stats',p.length?Math.max(...p)+'%':'–','Best')}</div>`);
+  $('app').insertAdjacentHTML('beforeend',tab=='Profile'&&p.length?`<div class="q"><h2>Your progress (%)</h2>${chart(p.slice(0,7).reverse().map((n,i)=>({d:'#'+(i+1),n})))}</div>`:`<div class="q tip"><i>💡</i><div><h2>Before you start</h2>Check your internet, charge your device and stay on the exam page.</div></div>`)};
+const startBase=start;
+start=async e=>{await startBase(e);if(!$('timer'))return;const count=()=>{const t=document.querySelectorAll('#app .q').length,a=document.querySelectorAll('#app input:checked').length;
+  if($('prog'))$('prog').innerHTML=`<small>${a} of ${t} answered</small>${bar(a/t*100)}`};
+  $('timer').insertAdjacentHTML('afterend','<div id="prog"></div>');count();$('app').addEventListener('change',count)};
 home();
