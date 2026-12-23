@@ -24,10 +24,31 @@ teacher=async()=>{await teacherView();const add=h=>$('app').insertAdjacentHTML('
   if(tab=='Settings'){const g=await call('guard');add(`<h2>Notice for students</h2><input id="nt" value="${esc(g.notice||'')}" placeholder="Physics exam Friday 8 pm"> <button onclick="saveNotice()">Save notice</button>`)}
   if(editing)add('<p><b>Editing a saved exam.</b> Changing the answer key re-marks submitted papers.</p>')};
 const studentView=student;
-student=async()=>{await studentView();const g=await call('guard');if(g.notice&&!$('send'))$('app').querySelector('nav')?.insertAdjacentHTML('afterend',`<div class="notice">📢 ${esc(g.notice)}</div>`)};
-const root=document.documentElement;
-const theme=d=>{root.dataset.theme=d?'dark':'light';try{localStorage.setItem('theme',root.dataset.theme)}catch{}};
-try{theme(localStorage.getItem('theme')=='dark')}catch{theme(false)}
-document.body.insertAdjacentHTML('beforeend','<button id="mode" aria-label="Switch light or dark">🌓</button>');
-$('mode').onclick=()=>theme(root.dataset.theme!='dark');
+student=async()=>{if(tab=='Home')tab='Exams';await studentView();const g=await call('guard');if(g.notice&&!$('send'))$('app').querySelector('nav')?.insertAdjacentHTML('afterend',`<div class="notice">📢 ${esc(g.notice)}</div>`)};
+const root=document.documentElement, COLORS=['lavender','ocean','mint','peach'];
+const pref=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch{}};
+root.dataset.theme=pref('theme')||'light';root.dataset.color=pref('color')||'lavender';
+document.body.insertAdjacentHTML('beforeend',`<div id="look">${COLORS.map(c=>`<i data-c="${c}" title="${c}"></i>`).join('')}<button id="mode" aria-label="Night mode">🌙</button></div>`);
+$('look').onclick=v=>{const c=v.target.dataset.c;if(c)pref('color',root.dataset.color=c);else if(v.target.id=='mode')pref('theme',root.dataset.theme=root.dataset.theme=='dark'?'light':'dark')};
+document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(document.querySelector('header svg').outerHTML.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/var\(--brand2?\)/g,'#7c5ce6'))}">`);
+// Option labels chosen in Settings
+const SETS={abc:['A','B','C','D'],num:['1','2','3','4'],roman:['i','ii','iii','iv']};
+const plainHome=home;
+home=async()=>{if(me){const g=await call('guard');L.splice(0,4,...(SETS[g.labels]||SETS.abc))}plainHome()};
+const withExtras=teacher;
+teacher=async()=>{await withExtras();if(tab!='Settings')return;const g=await call('guard');
+  $('app').insertAdjacentHTML('beforeend',`<h2>Option labels</h2><select onchange="setLabels(this.value)">${Object.entries(SETS).map(([k,v])=>`<option value="${k}" ${k==g.labels?'selected':''}>${v.join(', ')}</option>`).join('')}</select>`)};
+async function setLabels(l){await call('t_labels',{l});L.splice(0,4,...SETS[l]);alert('Option labels saved')}
+// Dashboard
+function chart(d){const max=Math.max(1,...d.map(x=>x.n)),pt=d.map((x,i)=>`${20+i*60},${110-x.n/max*90}`);
+  return `<svg class="chart" viewBox="0 0 400 140"><polyline points="${pt.join(' ')}" pathLength="1"/>${d.map((x,i)=>`<circle cx="${20+i*60}" cy="${110-x.n/max*90}" r="4"/><text x="${20+i*60}" y="132">${x.d} · ${x.n}</text>`).join('')}</svg>`}
+function dash(h){const next=exams.filter(e=>new Date(e.exam_date)>new Date()).sort((a,b)=>new Date(a.exam_date)-new Date(b.exam_date))[0];
+  const stat=(i,v,l)=>`<div class="stat">${icon(i)}<div><b>${v}</b>${l}</div></div>`;
+  return `<div class="hero">Welcome back,<b>Teacher 👋</b>Let’s make another exam great!</div>
+  <div class="stats">${stat('Exams',exams.length,'Total exams')}${stat('Students',h.students,'Total students')}${stat('Reports',h.avg==null?'–':h.avg+'%','Average score')}${stat('Stats',h.top==null?'–':h.top+'%','Top score')}</div>
+  <div class="q"><h2>Quick actions</h2><div class="quick">${[['New exam','Create exam'],['Students','Add students'],['Reports','View reports'],['Settings','Settings']].map(([t,l])=>`<button onclick="go('${t}')">${icon(t)}${l} →</button>`).join('')}</div></div>
+  <div class="cols"><div class="q"><h2>Recent exams</h2>${exams.slice(0,4).map(e=>`<div class="row"><span><b>${esc(e.title)}</b><small>${e.key.length} questions · ${new Date(e.created).toLocaleDateString()}</small></span><button onclick="setExam(${e.id},${!e.is_open},${e.released})">${e.is_open?'Close':'▶ Open'}</button></div>`).join('')||'No exams yet.'}</div>
+  <div class="q"><h2>Upcoming exam</h2>${next?`<b>${esc(next.title)}</b><br>${new Date(next.exam_date).toLocaleString()}`:'Nothing scheduled.'}<select id="de">${exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><input id="dd" type="datetime-local"><button onclick="setDate()">Set date</button></div></div>
+  <div class="q"><h2>Submissions, last 7 days</h2>${chart(h.days)}</div>`}
+async function setDate(){if(!$('dd').value||!$('de').value)return alert('Choose an exam and a date');await call('t_date',{e:+$('de').value,d:new Date($('dd').value).toISOString()});await teacher();alert('Date saved')}
 home();

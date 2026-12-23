@@ -5,7 +5,9 @@ async function teacher(){exams=await call('t_exams');
   students=tab=='Students'?await call('t_students'):[];
   rows=tab=='Reports'?await call('report'):[];
   const g=tab=='Settings'?await call('guard'):{};
+  const h=tab=='Home'?await call('t_home'):null;
   const views={
+  Home:()=>dash(h),
   Settings:()=>`<h2>Exam protection</h2><label><input type="checkbox" id="gt" ${g.tabs?'checked':''}> Detect tab/app switching (auto-submit on the 3rd time)</label><label><input type="checkbox" id="gf" ${g.fullscreen?'checked':''}> Full screen exam</label><button onclick="saveGuard()">Save settings</button><p>Copy blocking is always on during exams.</p>`,
   Reports:()=>`<select onchange="byStudent(this.value)"><option value="">Choose a student</option>${[...new Set(rows.map(r=>r.student))].map(n=>`<option>${esc(n)}</option>`).join('')}</select><div id="rs"></div>
     <select onchange="byChapter(this.value)"><option value="">Or choose a chapter</option>${[...new Set(rows.map(chapterName))].map(n=>`<option>${esc(n)}</option>`).join('')}</select><div id="rc"></div>`,
@@ -13,11 +15,11 @@ async function teacher(){exams=await call('t_exams');
     <button onclick="setExam(${e.id},${e.is_open},${!e.released})">${e.released?'Hide scores':'Release scores'}</button> <button onclick="results(${e.id})">Results</button> <button onclick="delExam(${e.id})">Delete</button><div id="r${e.id}"></div></div>`).join('')||'<p>No exams yet. Create one in New exam.</p>',
   'New exam':()=>`<input id="subject" list="subs" placeholder="Subject"> <input id="chapter" list="chs" placeholder="Chapter"><datalist id="subs">${opts('subject')}</datalist><datalist id="chs">${opts('chapter')}</datalist><input id="title" placeholder="Title"> Minutes <input id="min" type="number" value="25"> Lost per wrong <input id="neg" type="number" value="0" step="0.25">
     <label><input type="checkbox" id="now"> Show score right after submitting</label>
-    <p>Question, 4 options, then <b>Ans: ক/খ/গ/ঘ</b>. Leave a blank line between questions. # starts a section heading. Write powers as 10^{-19}.</p>
+    <p>Question, 4 options, then <b>Ans: A/B/C/D</b>. Leave a blank line between questions. # starts a section heading. Write powers as 10^{-19}.</p>
     <textarea id="bulk"></textarea><button onclick="preview()">Preview</button> <button onclick="save()">Save exam</button><div id="pv"></div>`,
   Students:()=>`<h2>Add or reset a student</h2><input id="sn" placeholder="Name"> <input id="sp" placeholder="Password (6+)"> <button onclick="addStudent()">Save student</button><h2>Your students (${students.length})</h2>`+students.map(u=>`<div class="q"><b>${esc(u.name)}</b><br>Exams taken: ${u.taken}<br><button onclick="resetPass(${u.id})">Reset password</button> <button onclick="delStudent(${u.id})">Delete</button></div>`).join(''),
   Stats:()=>`<select onchange="pick(this.value)"><option value="">Choose an exam</option>${exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><div id="st"></div>`};
-  show(head(Object.keys(views))+views[tab]())}
+  show(head(['Home','Exams','New exam','Students','Reports','Stats','Settings'])+views[tab]())}
 async function pick(e){$('st').innerHTML=e?await statsHtml(+e):''}
 let students=[];
 function byStudent(n){$('rs').innerHTML=rows.filter(r=>r.student==n).map(r=>line(chapterName(r),r)).join('')}
@@ -37,10 +39,10 @@ function parse(){const q=[],key=[];let section='';
     let l=b.split('\n').map(x=>x.trim()).filter(Boolean);
     while(l[0]?.startsWith('#'))section+=(section?'\n':'')+l.shift().slice(1).trim();
     if(!l.length)continue;
-    const m=l.pop().match(/^(?:Ans|উত্তর)\s*[:ঃ]\s*([কখগঘA-Da-d])/i);
+    const m=l.pop().match(/^(?:Ans|উত্তর)\s*[:ঃ]\s*(iv|i{1,3}|[কখগঘA-D1-4])\s*[.)]?$/i);
     if(!m||l.length<5){alert(`Check question ${q.length+1}: it needs a question, 4 options and an Ans line`);return}
     const o=l.splice(-4);q.push({section,text:l.join('\n'),options:o});section='';
-    const c=m[1].toUpperCase();key.push(String(L.includes(c)?L.indexOf(c):'ABCD'.indexOf(c)))}
+    const v=m[1].toLowerCase();key.push(String([['ক','খ','গ','ঘ'],['a','b','c','d'],['1','2','3','4'],['i','ii','iii','iv']].map(s=>s.indexOf(v)).find(i=>i>=0)))}
   if(!q.length)return alert('Add at least one question');
   return{questions:q,key}}
 const paper=(q,k)=>q.map((x,i)=>`<div class="q">${x.section?`<h3>${fmt(x.section)}</h3>`:''}<p>${i+1}. ${fmt(x.text)}</p>${x.options.map((o,j)=>
