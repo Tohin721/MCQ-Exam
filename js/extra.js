@@ -52,7 +52,7 @@ function dash(h){const next=exams.filter(e=>new Date(e.exam_date)>new Date()).so
   <div class="q"><h2>Submissions, last 7 days</h2>${chart(h.days)}</div>`}
 async function setDate(){if(!$('dd').value||!$('de').value)return alert('Choose an exam and a date');await call('t_date',{e:+$('de').value,d:new Date($('dd').value).toISOString()});await teacher();alert('Date saved')}
 // Background art and student screens
-document.body.insertAdjacentHTML('afterbegin',`<svg id="bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="var(--brand2)"><path opacity=".22" d="M0 0H520C430 90 330 40 250 140S80 230 0 300Z"/><path opacity=".2" d="M1440 0V420C1300 390 1330 260 1190 220S1090 60 1010 0Z"/><path opacity=".22" d="M0 650C220 560 390 760 650 720S1080 560 1440 640V900H0Z"/><path opacity=".3" d="M0 780C260 700 480 880 800 820S1200 720 1440 780V900H0Z"/><rect opacity=".25" x="110" y="420" width="70" height="70" rx="12"/><circle opacity=".25" cx="1340" cy="560" r="55"/></g><g stroke="var(--brand)" opacity=".1" fill="none"><path d="M0 700H1440M0 750H1440M0 815H1440M720 620L-200 900M720 620L180 900M720 620L540 900M720 620L900 900M720 620L1260 900M720 620L1640 900"/></g></svg>`);
+document.body.insertAdjacentHTML('afterbegin',`<svg id="bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="var(--brand2)"><path opacity=".22" d="M0 0H520C430 90 330 40 250 140S80 230 0 300Z"/><path opacity=".2" d="M1440 0V420C1300 390 1330 260 1190 220S1090 60 1010 0Z"/><path opacity=".22" d="M0 650C220 560 390 760 650 720S1080 560 1440 640V900H0Z"/><path opacity=".3" d="M0 780C260 700 480 880 800 820S1200 720 1440 780V900H0Z"/></g></svg>`);
 const dashView=dash;
 dash=h=>dashView(h)+`<div class="cols"><div class="q tip"><i>📅</i><div><h2>Plan ahead</h2>Set exam dates so your next exam shows on this page.</div></div><div class="q tip"><i>💡</i><div><h2>Quick tip</h2>Check the exam settings and preview questions before opening an exam.</div></div></div>`;
 const studentBase=student;
@@ -65,4 +65,6 @@ const startBase=start;
 start=async e=>{await startBase(e);if(!$('timer'))return;const count=()=>{const t=document.querySelectorAll('#app .q').length,a=document.querySelectorAll('#app input:checked').length;
   if($('prog'))$('prog').innerHTML=`<small>${a} of ${t} answered</small>${bar(a/t*100)}`};
   $('timer').insertAdjacentHTML('afterend','<div id="prog"></div>');count();$('app').addEventListener('change',count)};
+const dashWide=dash;
+dash=h=>`<div class="dash">${dashWide(h)}</div>`;
 home();
